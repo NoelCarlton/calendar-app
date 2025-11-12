@@ -1,0 +1,224 @@
+{% extends "layout.html" %}
+
+{% block title %}事件附件 - {{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl font-bold text-gray-800">事件附件: {{ event.title }}</h1>
+        <a href="{{ url_for('ui.event_detail', event_id=event.id) }}" 
+           class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">
+            返回事件详情
+        </a>
+    </div>
+    
+    <!-- 上传附件表单 -->
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <h2 class="text-xl font-semibold mb-4">上传新附件</h2>
+        <form method="POST" action="{{ url_for('ui.upload_attachment', event_id=event.id) }}" 
+              enctype="multipart/form-data" 
+              id="uploadForm">
+            {{ form.csrf_token }}
+            
+            <div class="mb-4">
+                <label for="{{ form.file.id }}" class="block text-gray-700 mb-2">选择文件:</label>
+                {{ form.file(class="border border-gray-300 rounded p-2 w-full") }}
+                {% if form.file.errors %}
+                    <div class="text-red-500 text-sm mt-1">
+                        {% for error in form.file.errors %}
+                            {{ error }}<br>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+                <p class="text-sm text-gray-500 mt-1">
+                    支持的文件类型: PDF, Word, Excel, PowerPoint, ZIP, RAR, 图片文件 (JPG, PNG, GIF)
+                </p>
+            </div>
+            
+            <div class="mb-4">
+                <label for="{{ form.description.id }}" class="block text-gray-700 mb-2">描述 (可选):</label>
+                {{ form.description(class="border border-gray-300 rounded p-2 w-full") }}
+            </div>
+            
+            <div class="flex items-center justify-between">
+                <button type="submit" class="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 transition-colors">
+                    上传附件
+                </button>
+                <div id="filePreview" class="hidden">
+                    <div class="p-2 border border-gray-200 rounded bg-gray-50">
+                        <div class="flex items-center">
+                            <span id="fileIcon" class="mr-2"><i class="fas fa-file"></i></span>
+                            <div>
+                                <div id="fileName" class="font-medium"></div>
+                                <div id="fileSize" class="text-sm text-gray-500"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+    
+    <!-- 附件列表 -->
+    <div class="bg-white rounded-lg shadow-md">
+        <div class="p-6">
+            <h2 class="text-xl font-semibold mb-4">附件列表</h2>
+            
+            {% if attachments %}
+                <div class="overflow-x-auto">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead>
+                            <tr>
+                                <th class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    文件名
+                                </th>
+                                <th class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    描述
+                                </th>
+                                <th class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    大小
+                                </th>
+                                <th class="px-6 py-3 bg-gray-50 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    上传时间
+                                </th>
+                                <th class="px-6 py-3 bg-gray-50 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                    操作
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody class="bg-white divide-y divide-gray-200">
+                            {% for attachment in attachments %}
+                                <tr class="hover:bg-gray-50 transition-colors">
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="flex items-center">
+                                            <div class="text-sm font-medium text-gray-900">
+                                                {{ attachment.filename }}
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="text-sm text-gray-900">
+                                            {{ attachment.description or '无描述' }}
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap">
+                                        <div class="text-sm text-gray-500">
+                                            {{ attachment.formatted_size }}
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                        {{ attachment.created_at|format_datetime }}
+                                    </td>
+                                    <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                        <div class="flex justify-end space-x-2">
+                                            <!-- 查看按钮 -->
+                                            <a href="{{ url_for('ui.view_attachment', attachment_id=attachment.id) }}" 
+                                               class="text-blue-600 hover:text-blue-800 px-2 py-1 rounded transition-colors" 
+                                               target="_blank" 
+                                               rel="noopener noreferrer">
+                                                <i class="fas fa-eye"></i> 查看
+                                            </a>
+                                            
+                                            <!-- 下载按钮 -->
+                                            <a href="{{ url_for('ui.download_attachment', attachment_id=attachment.id) }}" 
+                                               class="text-green-600 hover:text-green-800 px-2 py-1 rounded transition-colors">
+                                                <i class="fas fa-download"></i> 下载
+                                            </a>
+                                            
+                                            <!-- 删除按钮 -->
+                                            <form method="POST" 
+                                                  action="{{ url_for('ui.delete_attachment', attachment_id=attachment.id) }}" 
+                                                  style="display:inline;">
+                                                {{ form.csrf_token }}
+                                                <button type="submit" 
+                                                        class="text-red-600 hover:text-red-800 px-2 py-1 rounded transition-colors" 
+                                                        onclick="return confirm('确定要删除这个附件吗？');">
+                                                    <i class="fas fa-trash-alt"></i> 删除
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <div class="text-center py-8 text-gray-500">
+                    <i class="fas fa-paperclip text-4xl mb-3"></i>
+                    <p>此事件暂无附件</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<script>
+    // 文件选择预览功能
+    document.getElementById('{{ form.file.id }}').addEventListener('change', function(event) {
+        const file = event.target.files[0];
+        if (file) {
+            const filePreview = document.getElementById('filePreview');
+            const fileName = document.getElementById('fileName');
+            const fileSize = document.getElementById('fileSize');
+            const fileIcon = document.getElementById('fileIcon');
+            
+            fileName.textContent = file.name;
+            
+            // 计算文件大小
+            function formatFileSize(bytes) {
+                if (bytes === 0) return '0 Bytes';
+                const k = 1024;
+                const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+                const i = Math.floor(Math.log(bytes) / Math.log(k));
+                return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+            }
+            
+            fileSize.textContent = formatFileSize(file.size);
+            
+            // 设置文件图标
+            const fileExtension = file.name.split('.').pop().toLowerCase();
+            const iconMap = {
+                'pdf': 'fa-file-pdf',
+                'doc': 'fa-file-word',
+                'docx': 'fa-file-word',
+                'xls': 'fa-file-excel',
+                'xlsx': 'fa-file-excel',
+                'ppt': 'fa-file-powerpoint',
+                'pptx': 'fa-file-powerpoint',
+                'jpg': 'fa-file-image',
+                'jpeg': 'fa-file-image',
+                'png': 'fa-file-image',
+                'gif': 'fa-file-image',
+                'zip': 'fa-file-archive',
+                'rar': 'fa-file-archive',
+                'txt': 'fa-file-alt'
+            };
+            
+            const iconClass = iconMap[fileExtension] || 'fa-file';
+            fileIcon.innerHTML = `<i class="fas ${iconClass}"></i>`;
+            
+            filePreview.classList.remove('hidden');
+        }
+    });
+    
+    // 表单验证
+    document.getElementById('uploadForm').addEventListener('submit', function(event) {
+        const fileInput = document.getElementById('{{ form.file.id }}');
+        if (!fileInput.files.length) {
+            alert('请选择要上传的文件');
+            event.preventDefault();
+            return false;
+        }
+        
+        const file = fileInput.files[0];
+        const maxSize = 5 * 1024 * 1024; // 5MB
+        
+        if (file.size > maxSize) {
+            alert('文件大小不能超过5MB');
+            event.preventDefault();
+            return false;
+        }
+    });
+</script>
+{% endblock %}

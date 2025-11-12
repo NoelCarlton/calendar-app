@@ -1,0 +1,141 @@
+{% extends "layout.html" %}
+
+{% block title %}登录{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header text-center">
+                <h2 class="mb-0"><i class="fas fa-sign-in-alt mr-2"></i>用户登录</h2>
+            </div>
+            <div class="card-body">
+                <form id="login-form" method="post" action="{{ url_for('ui.login') }}">
+                    {{ csrf_token() }}
+                    <div class="form-group mb-4">
+                        <label for="username">用户名</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-user"></i></span>
+                            </div>
+                            <input type="text" id="username" name="username" class="form-control" 
+                                   placeholder="请输入用户名" required autofocus>
+                        </div>
+                    </div>
+                    
+                    <div class="form-group mb-4">
+                        <label for="password">密码</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                            </div>
+                            <input type="password" id="password" name="password" class="form-control" 
+                                   placeholder="请输入密码" required>
+                            <div class="input-group-append">
+                                <button type="button" class="input-group-text" id="toggle-password">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-check mb-4">
+                        <input type="checkbox" class="form-check-input" id="remember"
+                               name="remember" value="true">
+                        <label class="form-check-label" for="remember">记住我</label>
+                    </div>
+                    
+                    <div class="d-grid gap-2 mb-4">
+                        <button type="submit" class="btn btn-primary btn-block">
+                            <i class="fas fa-sign-in-alt mr-2"></i>登录
+                        </button>
+                    </div>
+                    
+                    <div class="text-center">
+                        <a href="{{ url_for('ui.register') }}" class="text-primary">还没有账号？立即注册</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 立即添加CSRF令牌
+        const loginForm = document.getElementById('login-form');
+        if (loginForm) {
+            // 确保CSRF令牌存在
+            if (!loginForm.querySelector('input[name="csrf_token"]')) {
+                // 尝试从meta标签获取
+                const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                if (csrfMeta) {
+                    const csrfToken = csrfMeta.getAttribute('content');
+                    const csrfInput = document.createElement('input');
+                    csrfInput.type = 'hidden';
+                    csrfInput.name = 'csrf_token';
+                    csrfInput.value = csrfToken;
+                    loginForm.appendChild(csrfInput);
+                    console.log('CSRF令牌已添加到登录表单');
+                }
+            }
+            
+            // 表单验证和提交处理
+            loginForm.addEventListener('submit', function(e) {
+                // 再次确保CSRF令牌存在
+                if (!this.querySelector('input[name="csrf_token"]')) {
+                    console.error('CSRF令牌缺失！');
+                    alert('登录失败，请刷新页面重试');
+                    e.preventDefault();
+                    return false;
+                }
+                
+                const username = document.getElementById('username').value;
+                const password = document.getElementById('password').value;
+                
+                // 基本验证
+                if (!username || !password) {
+                    alert('请填写所有必填字段');
+                    e.preventDefault();
+                    return false;
+                }
+                
+                // 显示加载状态
+                const submitButton = this.querySelector('button[type="submit"]');
+                const originalText = submitButton.innerHTML;
+                submitButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> 登录中...';
+                submitButton.disabled = true;
+                
+                // 设置超时处理
+                setTimeout(() => {
+                    submitButton.innerHTML = originalText;
+                    submitButton.disabled = false;
+                }, 10000); // 10秒后恢复
+            });
+        }
+        
+        // 密码显示/隐藏切换
+        const togglePassword = document.getElementById('toggle-password');
+        const passwordInput = document.getElementById('password');
+        
+        if (togglePassword && passwordInput) {
+            togglePassword.addEventListener('click', function() {
+                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordInput.setAttribute('type', type);
+                
+                // 切换图标
+                const icon = this.querySelector('i');
+                if (type === 'password') {
+                    icon.classList.remove('fa-eye-slash');
+                    icon.classList.add('fa-eye');
+                } else {
+                    icon.classList.remove('fa-eye');
+                    icon.classList.add('fa-eye-slash');
+                }
+            });
+        }
+    });
+</script>
+{% endblock %}

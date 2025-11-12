@@ -1,0 +1,193 @@
+{% extends "layout.html" %}
+
+{% block title %}个人资料{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-4">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3 class="h5 mb-0">用户信息</h3>
+            </div>
+            <div class="card-body text-center">
+                <div class="avatar mb-4">
+                    <div class="avatar-container">
+                        {% if user and user.profile_picture %}
+                            <img src="{{ url_for('static', filename='images/avatars/' + user.profile_picture) }}" 
+                                 alt="{{ user.username }}的头像" class="rounded-circle w-25 h-25 object-cover">
+                        {% else %}
+                            <div class="default-avatar rounded-circle w-25 h-25 mx-auto d-flex items-center justify-content-center">
+                                <i class="fas fa-user fa-3x text-secondary"></i>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <h2 class="h4 mb-1">{{ user.username if user else '用户名' }}</h2>
+                <p class="text-secondary mb-4">{{ user.email if user else '用户邮箱' }}</p>
+                <p class="text-sm text-secondary">
+                    <i class="fas fa-calendar-plus mr-1"></i>
+                    注册时间：{{ user.created_at.strftime('%Y-%m-%d') if user and user.created_at else '未知' }}</p>
+                <p class="text-sm text-secondary mb-4">
+                    <i class="fas fa-calendar-check mr-1"></i>
+                    上次登录：{{ user.last_login.strftime('%Y-%m-%d %H:%M') if user and user.last_login else '首次登录' }}</p>
+                <button class="btn btn-primary btn-sm mb-2"
+                        onclick="document.getElementById('profile-picture-form').classList.toggle('d-none')">
+                    <i class="fas fa-camera mr-1"></i>更换头像
+                </button>
+            </div>
+        </div>
+        
+        <div class="card d-none" id="profile-picture-form">
+            <div class="card-header">
+                <h4 class="h6 mb-0">更换头像</h4>
+            </div>
+            <div class="card-body">
+                <form method="post" enctype="multipart/form-data" action="{{ url_for('ui.update_avatar') }}">
+                    <div class="form-group mb-3">
+                        <input type="file" class="form-control" name="profile_picture"
+                                accept="image/*" required>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <button type="button" class="btn btn-secondary btn-sm"
+                                onclick="document.getElementById('profile-picture-form').classList.add('d-none')">
+                            取消
+                        </button>
+                        <button type="submit" class="btn btn-primary btn-sm">
+                            <i class="fas fa-upload mr-1"></i>上传
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h3 class="h5 mb-0">编辑个人资料</h3>
+            </div>
+            <div class="card-body">
+                <form id="profile-form" method="post" action="{{ url_for('ui.profile') }}">
+                    <div class="form-group mb-4">
+                        <label for="current_email">邮箱地址</label>
+                        <input type="email" id="current_email" class="form-control" 
+                                value="{{ user.email if user else '' }}" readonly disabled>
+                        <small class="form-text text-muted">邮箱地址暂不支持修改</small>
+                    </div>
+                    
+                    <div class="form-group mb-4">
+                        <label for="full_name">姓名（选填）>
+                        <input type="text" id="full_name" name="full_name" class="form-control" 
+                                value="{{ user.full_name if user and user.full_name else '' }}" 
+                                placeholder="请输入您的姓名">
+                    </div>
+                    
+                    <div class="form-group mb-4">
+                        <label for="phone">手机号码（选填）>
+                        <input type="tel" id="phone" name="phone" class="form-control" 
+                                value="{{ user.phone if user and user.phone else '' }}" 
+                                placeholder="请输入您的手机号码">
+                    </div>
+                    
+                    <div class="form-group mb-4">
+                        <label for="timezone">时区设置>
+                        <select id="timezone" name="timezone" class="form-control">
+                            <option value="Asia/Shanghai" {% if user and user.timezone == 'Asia/Shanghai' %}selected{% endif %}>
+                                中国标准时间 (UTC+8)
+                            </option>
+                            <option value="Asia/Tokyo" {% if user and user.timezone == 'Asia/Tokyo' %}selected{% endif %}>
+                                日本标准时间 (UTC+9)
+                            </option>
+                            <option value="UTC" {% if user and user.timezone == 'UTC' %}selected{% endif %}>
+                                协调世界时 (UTC)
+                            </option>
+                            <option value="America/New_York" {% if user and user.timezone == 'America/New_York' %}selected{% endif %}>
+                                美国东部时间 (UTC-5/UTC-4)
+                            </option>
+                        </select>
+                    </div>
+                    
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save mr-2"></i>保存修改
+                    </button>
+                </form>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h3 class="h5 mb-0">修改密码</h3>
+            </div>
+            <div class="card-body">
+                <form id="password-form" method="post" action="{{ url_for('ui.change_password') }}">
+                    <div class="form-group mb-4">
+                        <label for="current_password">当前密码>
+                        <input type="password" id="current_password" name="current_password" 
+                                class="form-control" placeholder="请输入当前密码" required>
+                    </div>
+                    <div class="form-group mb-4">
+                        <label for="new_password">新密码>
+                        <input type="password" id="new_password" name="new_password" 
+                                class="form-control" placeholder="请输入新密码" required>
+                        <small class="form-text text-muted">密码至少包含8个字符，必须包含字母和数字</small>
+                    </div>
+                    <div class="form-group mb-4">
+                        <label for="confirm_new_password">确认新密码>
+                        <input type="password" id="confirm_new_password" name="confirm_new_password" 
+                                class="form-control" placeholder="请再次输入新密码" required>
+                    </div>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-key mr-2"></i>修改密码
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 个人资料表单验证
+        const profileForm = document.getElementById('profile-form');
+        if (profileForm) {
+            profileForm.addEventListener('submit', function(e) {
+                // 显示加载状态
+                const submitButton = this.querySelector('button[type="submit"]');
+                const originalText = submitButton.innerHTML;
+                submitButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> 保存中...';
+                submitButton.disabled = true;
+            });
+        }
+        
+        // 密码修改表单验证
+        const passwordForm = document.getElementById('password-form');
+        if (passwordForm) {
+            passwordForm.addEventListener('submit', function(e) {
+                const newPassword = document.getElementById('new_password').value;
+                const confirmNewPassword = document.getElementById('confirm_new_password').value;
+                
+                // 验证密码一致性
+                if (newPassword !== confirmNewPassword) {
+                    showNotification('两次输入的新密码不一致', 'error');
+                    e.preventDefault();
+                    return false;
+                }
+                
+                // 验证密码强度
+                if (!validatePassword(newPassword)) {
+                    showNotification('新密码必须至少包含8个字符，且包含字母和数字', 'error');
+                    e.preventDefault();
+                    return false;
+                }
+                
+                // 显示加载状态
+                const submitButton = this.querySelector('button[type="submit"]');
+                const originalText = submitButton.innerHTML;
+                submitButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> 修改中...';
+                submitButton.disabled = true;
+            });
+        }
+    });
+</script>
+{% endblock %}

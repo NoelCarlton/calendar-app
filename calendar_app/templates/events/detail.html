@@ -1,0 +1,260 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ event.title }} - 事件详情{% endblock %}
+
+{% block content %}
+<div class="card mb-4">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="h5 mb-0"><i class="fas fa-calendar-check mr-2"></i>事件详情<h3>
+        <div class="flex flex-wrap gap-3">
+            <a href="{{ url_for('ui.edit_event', event_id=event.id) }}" 
+               class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors btn btn-primary btn-sm">
+                <i class="fas fa-edit mr-2"></i>编辑事件
+            </a>
+            <a href="{{ url_for('ui.event_attachments', event_id=event.id) }}" 
+                class="px-4 py-2 bg-green-600 text-white rounded-md hover:bg-green-700 transition-colors btn btn-outline-secondary btn-sm">
+                 <i class="fas fa-paperclip mr-2"></i>管理附件
+                 {% if event.attachments | length > 0 %}
+                     <span class="ml-1 bg-white text-green-600 text-xs px-2 py-0.5 rounded-full">{{ event.attachments | length }}</span>
+                 {% endif %}
+             </a>
+            <a href="{{ url_for('ui.events') }}" 
+               class="px-4 py-2 bg-gray-600 text-white rounded-md hover:bg-gray-700 transition-colors btn btn-outline-secondary btn-sm">
+                <i class="fas fa-list mr-2"></i>返回列表
+            </a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="row mb-4">
+            <div class="col-md-8">
+                <h1 class="event-title mb-3">{{ event.title }}<h1>
+                <div class="d-flex items-center mb-4">
+                    <span class="priority-badge {{ 'badge-high' if event.priority == 'high' else 'badge-medium' if event.priority == 'medium' else 'badge-low' }} mr-3">
+                        {{ '高优先级' if event.priority == 'high' else '中优先级' if event.priority == 'medium' else '低优先级' }}
+                    </span>
+                    <span class="status-badge {{ 'badge-pending' if event.status == 'pending' else 'badge-in-progress' if event.status == 'in_progress' else 'badge-completed' }}">
+                        {{ '待进行' if event.status == 'pending' else '进行中' if event.status == 'in_progress' else '已完成' }}
+                    </span>
+                </div>
+                
+                {% if event.description %}
+                <div class="event-description mb-4">
+                    <h4 class="h6 mb-2 text-secondary">描述<h4>
+                    <div class="text-muted">{{ event.description | safe }}</div>
+                </div>
+                {% endif %}
+            </div>
+            <div class="col-md-4">
+                <div class="event-sidebar card p-4">
+                    <h4 class="h6 mb-3 text-secondary">事件信息<h4>
+                    <ul class="list-unstyled event-meta-list">
+                        <li class="mb-3">
+                            <div class="d-flex items-center">
+                                <div class="meta-icon text-primary mr-3">
+                                    <i class="far fa-calendar-alt fa-lg"></i>
+                                </div>
+                                <div class="meta-content">
+                                    <div class="meta-label text-secondary">开始时间</div>
+                                    <div class="meta-value">{{ event.start_time.strftime('%Y-%m-%d %H:%M') if event.start_time else '未设置' }}</div>
+                                </div>
+                            </div>
+                        </li>
+                        {% if event.end_time %}
+                        <li class="mb-3">
+                            <div class="d-flex items-center">
+                                <div class="meta-icon text-primary mr-3">
+                                    <i class="far fa-clock fa-lg"></i>
+                                </div>
+                                <div class="meta-content">
+                                    <div class="meta-label text-secondary">结束时间</div>
+                                    <div class="meta-value">{{ event.end_time.strftime('%Y-%m-%d %H:%M') }}</div>
+                                </div>
+                            </div>
+                        </li>
+                        {% endif %}
+                        {% if event.location %}
+                        <li class="mb-3">
+                            <div class="d-flex items-center">
+                                <div class="meta-icon text-primary mr-3">
+                                    <i class="fas fa-map-marker-alt fa-lg"></i>
+                                </div>
+                                <div class="meta-content">
+                                    <div class="meta-label text-secondary">地点</div>
+                                    <div class="meta-value">{{ event.location }}</div>
+                                </div>
+                            </div>
+                        </li>
+                        {% endif %}
+                        <li class="mb-3">
+                            <div class="d-flex items-center">
+                                <div class="meta-icon text-primary mr-3">
+                                    <i class="fas fa-user fa-lg"></i>
+                                <div class="meta-content">
+                                    <div class="meta-label text-secondary">创建者</div>
+                                    <div class="meta-value">{{ event.creator.username if event.creator else '未知' }}</div>
+                                </div>
+                            </div>
+                        </li>
+                        {% if event.is_recurring %}
+                        <li class="mb-3">
+                            <div class="d-flex items-center">
+                                <div class="meta-icon text-primary mr-3">
+                                    <i class="fas fa-redo fa-lg"></i>
+                                <div class="meta-content">
+                                    <div class="meta-label text-secondary">重复设置</div>
+                                    <div class="meta-value">
+                                        每{{ event.recurrence_interval or 1 }}个
+                                        {{ '天' if event.recurrence_type == 'daily' else 
+                                           '周' if event.recurrence_type == 'weekly' else 
+                                           '月' if event.recurrence_type == 'monthly' else '年' }}
+                                        {% if event.recurrence_end_date %}
+                                        ，结束于{{ event.recurrence_end_date.strftime('%Y-%m-%d') }}
+                                        {% else %}
+                                        ，无结束日期
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                        {% endif %}
+                        <li>
+                            <div class="d-flex items-center">
+                                <div class="meta-icon text-primary mr-3">
+                                    <i class="far fa-calendar-plus fa-lg"></i>
+                                <div class="meta-content">
+                                    <div class="meta-label text-secondary">创建时间<div>
+                                    <div class="meta-value">{{ event.created_at.strftime('%Y-%m-%d %H:%M') if event.created_at else '未知' }}</div>
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        
+        <!-- 附件预览区域 -->
+        {% if event.attachments and event.attachments | length > 0 %}
+            <div class="mt-4">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">附件 (<a href="{{ url_for('ui.event_attachments', event_id=event.id) }}" 
+                            class="text-blue-600 hover:underline">查看全部</a>)</h3>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {% for attachment in event.attachments[:3] %}<!-- 显示最新的3个附件 -->
+                        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
+                            <div class="flex items-start">
+                                <div class="text-2xl text-blue-500 mr-3 flex-shrink-0">
+                                    {% if attachment.file_type.startswith('image/') %}
+                                        <i class="fas fa-file-image"></i>
+                                    {% elif attachment.file_type == 'application/pdf' %}
+                                        <i class="fas fa-file-pdf"></i>
+                                    {% elif 'word' in attachment.file_type %}
+                                        <i class="fas fa-file-word"></i>
+                                    {% elif 'excel' in attachment.file_type %}
+                                        <i class="fas fa-file-excel"></i>
+                                    {% elif 'powerpoint' in attachment.file_type %}
+                                        <i class="fas fa-file-powerpoint"></i>
+                                    {% elif 'zip' in attachment.file_type or 'rar' in attachment.file_type %}
+                                        <i class="fas fa-file-archive"></i>
+                                    {% else %}
+                                        <i class="fas fa-file"></i>
+                                    {% endif %}
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <a href="{{ url_for('ui.view_attachment', attachment_id=attachment.id) }}" 
+                                        class="font-medium text-gray-800 hover:text-blue-600 truncate block mb-1" 
+                                        target="_blank" 
+                                        rel="noopener noreferrer">
+                                        {{ attachment.filename }}
+                                    </a>
+                                    <div class="text-xs text-gray-500 mb-2">
+                                        {{ attachment.file_size | filesizeformat }} · {{ attachment.created_at.strftime('%Y-%m-%d') }}
+                                    </div>
+                                    <div class="flex space-x-2 text-xs">
+                                        <a href="{{ url_for('ui.download_attachment', attachment_id=attachment.id) }}" 
+                                           class="text-green-600 hover:text-green-800 px-2 py-1 bg-green-50 rounded transition-colors">
+                                            <i class="fas fa-download mr-1"></i>下载
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% else %}
+            <div class="mt-4 bg-gray-50 border border-dashed border-gray-300 rounded-lg p-6 text-center">
+                <i class="fas fa-paperclip text-3xl text-gray-400 mb-3"></i>
+                <p class="text-gray-600 mb-4">此事件暂无附件
+                 <a href="{{ url_for('ui.event_attachments', event_id=event.id) }}" 
+                    class="text-blue-600 hover:underline">添加附件</a></p>
+            </div>
+        {% endif %}
+        
+        <div class="flex flex-wrap gap-3 mt-6 justify-center">
+            <form action="{{ url_for('ui.delete_event', event_id=event.id) }}" method="POST" class="inline">
+                <button type="submit" 
+                        class="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 transition-colors btn btn-danger delete-event"
+                        data-event-id="{{ event.id }}" data-event-title="{{ event.title }}">
+                    <i class="fas fa-trash-alt mr-2"></i>删除事件
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 删除事件确认
+        const deleteButton = document.querySelector('.delete-event');
+        if (deleteButton) {
+            deleteButton.addEventListener('click', function() {
+                const eventId = this.getAttribute('data-event-id');
+                const eventTitle = this.getAttribute('data-event-title');
+                
+                if (confirm(`确定要删除事件 "${eventTitle}" 吗？此操作不可撤销，所有相关附件也将被删除。`)) {
+                    // 显示加载状态
+                    this.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> 删除中...';
+                    this.disabled = true;
+                    
+                    // 发送删除请求
+                    fetch(`{{ url_for('ui.delete_event', event_id='') }}${eventId}`, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': getCsrfToken(),
+                            'Content-Type': 'application/json'
+                        }
+                    })
+                    .then(response => {
+                        if (response.ok) {
+                            showNotification('事件删除成功', 'success');
+                            // 重定向到事件列表
+                            setTimeout(() => {
+                                window.location.href = '{{ url_for('ui.events') }}';
+                            }, 1500);
+                        } else {
+                            showNotification('删除事件失败，请稍后重试', 'error');
+                            this.innerHTML = '<i class="fas fa-trash-alt mr-2"></i>删除事件';
+                            this.disabled = false;
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        showNotification('删除事件失败，请稍后重试', 'error');
+                        this.innerHTML = '<i class="fas fa-trash-alt mr-2"></i>删除事件';
+                        this.disabled = false;
+                    });
+                }
+            });
+        }
+        
+        // 辅助函数：获取CSRF令牌
+        function getCsrfToken() {
+            return document.querySelector('meta[name="csrf-token"]') ? 
+                   document.querySelector('meta[name="csrf-token"]').getAttribute('content') : '';
+        }
+    });
+</script>
+{% endblock %}

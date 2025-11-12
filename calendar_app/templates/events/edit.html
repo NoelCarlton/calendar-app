@@ -1,0 +1,201 @@
+{% extends "layout.html" %}
+
+{% block title %}编辑事件 - {{ event.title }}{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h3 class="h5 mb-0"><i class="fas fa-edit mr-2"></i>编辑事件<h3>
+    </div>
+    <div class="card-body">
+        <form id="event-form" method="post" action="{{ url_for('ui.edit_event', event_id=event.id) }}">
+            {{ form.csrf_token }}
+            <div class="form-row mb-4">
+                <div class="col-md-12">
+                    <label for="title" class="required">事件标题</label>
+                    <input type="text" id="title" name="title" class="form-control {% if form.title.errors %}is-invalid{% endif %}" 
+                           placeholder="请输入事件标题" value="{{ form.title.data or event.title }}" required autofocus>
+                    {% if form.title.errors %}
+                    <div class="invalid-feedback">{{ form.title.errors[0] }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="form-row mb-4">
+                <div class="col-md-6">
+                    <label for="start_date" class="required">开始日期</label>
+                    <input type="date" id="start_date" name="start_date" class="form-control {% if form.start_date.errors %}is-invalid{% endif %}" 
+                           value="{{ form.start_date.data or event.start_time.strftime('%Y-%m-%d') }}" required>
+                    {% if form.start_date.errors %}
+                    <div class="invalid-feedback">{{ form.start_date.errors[0] }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label for="start_time" class="required">开始时间</label>
+                    <input type="time" id="start_time" name="start_time" class="form-control {% if form.start_time.errors %}is-invalid{% endif %}" 
+                           value="{{ form.start_time.data or event.start_time.strftime('%H:%M') }}" required>
+                    {% if form.start_time.errors %}
+                    <div class="invalid-feedback">{{ form.start_time.errors[0] }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="form-row mb-4">
+                <div class="col-md-6">
+                    <label for="end_date">结束日期（可选）</label>
+                    <input type="date" id="end_date" name="end_date" class="form-control {% if form.end_date.errors %}is-invalid{% endif %}" 
+                           value="{{ form.end_date.data or (event.end_time.strftime('%Y-%m-%d') if event.end_time else '') }}">
+                    {% if form.end_date.errors %}
+                    <div class="invalid-feedback">{{ form.end_date.errors[0] }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label for="end_time">结束时间（可选）</label>
+                    <input type="time" id="end_time" name="end_time" class="form-control {% if form.end_time.errors %}is-invalid{% endif %}" 
+                           value="{{ form.end_time.data or (event.end_time.strftime('%H:%M') if event.end_time else '') }}">
+                    {% if form.end_time.errors %}
+                    <div class="invalid-feedback">{{ form.end_time.errors[0] }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="form-row mb-4">
+                <div class="col-md-6">
+                    <label for="priority" class="required">优先级</label>
+                    <select id="priority" name="priority" class="form-control {% if form.priority.errors %}is-invalid{% endif %}" required>
+                        <option value="high" {% if (form.priority.data or event.priority) == 'high' %}selected{% endif %}>高优先级</option>
+                        <option value="medium" {% if (form.priority.data or event.priority) == 'medium' %}selected{% endif %}>中优先级</option>
+                        <option value="low" {% if (form.priority.data or event.priority) == 'low' %}selected{% endif %}>低优先级</option>
+                    </select>
+                    {% if form.priority.errors %}
+                    <div class="invalid-feedback">{{ form.priority.errors[0] }}</div>
+                    {% endif %}
+                </div>
+                <div class="col-md-6">
+                    <label for="status" class="required">状态</label>
+                    <select id="status" name="status" class="form-control {% if form.status.errors %}is-invalid{% endif %}" required>
+                        <option value="pending" {% if (form.status.data or event.status) == 'pending' %}selected{% endif %}>待进行</option>
+                        <option value="in_progress" {% if (form.status.data or event.status) == 'in_progress' %}selected{% endif %}>进行中</option>
+                        <option value="completed" {% if (form.status.data or event.status) == 'completed' %}selected{% endif %}>已完成</option>
+                    </select>
+                    {% if form.status.errors %}
+                    <div class="invalid-feedback">{{ form.status.errors[0] }}</div>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="form-group mb-4">
+                <label for="location">地点（可选）</label>
+                <input type="text" id="location" name="location" class="form-control {% if form.location.errors %}is-invalid{% endif %}" 
+                       placeholder="请输入地点信息" value="{{ form.location.data or event.location or '' }}">
+                {% if form.location.errors %}
+                <div class="invalid-feedback">{{ form.location.errors[0] }}</div>
+                {% endif %}
+            </div>
+            <div class="form-group mb-4">
+                <label for="description">描述（可选）</label>
+                <textarea id="description" name="description" rows="4" class="form-control {% if form.description.errors %}is-invalid{% endif %}" 
+                          placeholder="请输入事件描述...">{{ form.description.data or event.description or '' }}<textarea>
+                {% if form.description.errors %}
+                <div class="invalid-feedback">{{ form.description.errors[0] }}</div>
+                {% endif %}
+            </div>
+            <div class="form-group mb-4">
+                <div class="form-check">
+                    <input type="checkbox" id="is_recurring" name="is_recurring" class="form-check-input" 
+                           {% if form.is_recurring.data or event.is_recurring %}checked{% endif %}>
+                    <label class="form-check-label" for="is_recurring">重复事件</label>
+                </div>
+            </div>
+            <div id="recurrence-options" class="mb-4" {% if not (form.is_recurring.data or event.is_recurring) %}style="display: none;"{% endif %}>
+                <div class="form-group">
+                    <label for="recurrence_type">重复频率>
+                    <select id="recurrence_type" name="recurrence_type" class="form-control">
+                        <option value="daily" {% if (form.recurrence_type.data or event.recurrence_type) == 'daily' %}selected{% endif %}>每天</option>
+                        <option value="weekly" {% if (form.recurrence_type.data or event.recurrence_type or 'weekly') == 'weekly' %}selected{% endif %}>每周</option>
+                        <option value="monthly" {% if (form.recurrence_type.data or event.recurrence_type) == 'monthly' %}selected{% endif %}>每月</option>
+                        <option value="yearly" {% if (form.recurrence_type.data or event.recurrence_type) == 'yearly' %}selected{% endif %}>每年</option>
+                    </select>
+                </div>
+                <div class="form-row">
+                    <div class="col-md-6">
+                        <label for="recurrence_interval">重复间隔（每N天/周/月/年）>
+                        <input type="number" id="recurrence_interval" name="recurrence_interval" class="form-control" 
+                               min="1" value="{{ form.recurrence_interval.data or event.recurrence_interval or 1 }}">
+                    </div>
+                    <div class="col-md-6">
+                        <label for="recurrence_end_date">结束日期（可选）>
+                        <input type="date" id="recurrence_end_date" name="recurrence_end_date" class="form-control" 
+                               value="{{ form.recurrence_end_date.data or (event.recurrence_end_date.strftime('%Y-%m-%d') if event.recurrence_end_date else '') }}">
+                    </div>
+                </div>
+            </div>
+            <div class="d-flex justify-content-between">
+                <a href="{{ url_for('ui.event_detail', event_id=event.id) }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left mr-2"></i>返回详情
+                </a>
+                <button type="submit" class="btn btn-primary">
+                    <i class="fas fa-save mr-2"></i>更新事件
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 重复事件选项切换
+        const isRecurringCheckbox = document.getElementById('is_recurring');
+        const recurrenceOptions = document.getElementById('recurrence-options');
+        
+        if (isRecurringCheckbox && recurrenceOptions) {
+            isRecurringCheckbox.addEventListener('change', function() {
+                recurrenceOptions.style.display = this.checked ? 'block' : 'none';
+                // 添加淡入动画
+                if (this.checked) {
+                    recurrenceOptions.style.opacity = '0';
+                    setTimeout(() => {
+                        recurrenceOptions.style.transition = 'opacity 0.3s';
+                        recurrenceOptions.style.opacity = '1';
+                    }, 10);
+                }
+            });
+        }
+        
+        // 表单提交前验证
+        const eventForm = document.getElementById('event-form');
+        if (eventForm) {
+            eventForm.addEventListener('submit', function(e) {
+                // 验证时间逻辑
+                const startDate = document.getElementById('start_date').value;
+                const startTime = document.getElementById('start_time').value;
+                const endDate = document.getElementById('end_date').value;
+                const endTime = document.getElementById('end_time').value;
+                
+                if (endDate || endTime) {
+                    // 如果填写了结束日期或时间，两者都需要填写
+                    if (!endDate || !endTime) {
+                        showNotification('如果设置结束时间，请同时填写结束日期和时间', 'error');
+                        e.preventDefault();
+                        return false;
+                    }
+                    
+                    // 比较开始时间和结束时间
+                    const startDateTime = new Date(`${startDate}T${startTime}`);
+                    const endDateTime = new Date(`${endDate}T${endTime}`);
+                    
+                    if (endDateTime <= startDateTime) {
+                        showNotification('结束时间必须晚于开始时间', 'error');
+                        e.preventDefault();
+                        return false;
+                    }
+                }
+                
+                // 显示加载状态
+                const submitButton = this.querySelector('button[type="submit"]');
+                const originalText = submitButton.innerHTML;
+                submitButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> 保存中...';
+                submitButton.disabled = true;
+            });
+        }
+    });
+</script>
+{% endblock %}

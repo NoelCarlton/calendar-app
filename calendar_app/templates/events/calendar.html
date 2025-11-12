@@ -1,0 +1,216 @@
+{% extends "layout.html" %}
+
+{% block title %}日历视图{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <h3 class="h5 mb-0"><i class="fas fa-calendar-alt mr-2"></i>日历视图</h3>
+        <div class="btn-group">
+            <a href="{{ url_for('ui.calendar_view', view='month') }}" class="btn btn-sm {% if view_type == 'month' %}btn-primary{% else %}btn-secondary{% endif %}">月视图</a>
+            <a href="{{ url_for('ui.calendar_view', view='week') }}" class="btn btn-sm {% if view_type == 'week' %}btn-primary{% else %}btn-secondary{% endif %}">周视图</a>
+            <a href="{{ url_for('ui.calendar_view', view='day') }}" class="btn btn-sm {% if view_type == 'day' %}btn-primary{% else %}btn-secondary{% endif %}">日视图</a>
+        </div>
+    </div>
+    <div class="card-body">
+        <div class="calendar-navigation mb-4 d-flex justify-content-between align-items-center">
+            <a href="{{ url_for('ui.calendar_view', view=view_type, date=prev_date) }}" 
+               class="btn btn-outline-primary">
+                <i class="fas fa-chevron-left mr-1"></i> 上一个
+            </a>
+            <h4 class="calendar-title mb-0 font-weight-medium">{{ current_date_display }}</h4>
+            <a href="{{ url_for('ui.calendar_view', view=view_type, date=next_date) }}" 
+               class="btn btn-outline-primary">
+                下一个 <i class="fas fa-chevron-right ml-1"></i>
+            </a>
+        </div>
+        
+        {% if view_type == 'month' %}
+            <div class="calendar-grid month-view">
+                <div class="calendar-header row">
+                    {% for day in week_days %}
+                        <div class="calendar-day-header col">{{ day }}</div>
+                    {% endfor %}
+                </div>
+                <div class="calendar-body">
+                    {% for week in calendar_weeks %}
+                        <div class="calendar-week row">
+                            {% for day in week %}
+                                <div class="calendar-day col {{ 'other-month' if not day.is_current_month else '' }} {{ 'today' if day.is_today else '' }}">
+                                    <div class="day-number">{{ day.day }}</div>
+                                    <div class="day-events">
+                                        {% if day.events %}
+                                            {% for event in day.events %}
+                                                <a href="{{ url_for('ui.event_detail', event_id=event.id) }}" 
+                                                   class="event-bubble priority-{{ event.priority }}"
+                                                   title="{{ event.title }}"
+                                                   data-toggle="tooltip"
+                                                   data-placement="top">
+                                                    {{ event.title[:20] }}{% if event.title|length > 20 %}...{% endif %}
+                                                </a>
+                                            {% endfor %}
+                                        {% else %}
+                                            <div class="no-events">无事件</div>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% elif view_type == 'week' %}
+            <div class="calendar-grid week-view">
+                <div class="calendar-header row">
+                    <div class="time-col col-2">时间</div>
+                    {% for day in week_days_data %}
+                        <div class="day-col col" style="flex: 1;">
+                            <div class="day-header">
+                                <div class="day-name">{{ day.day_name }}</div>
+                                <div class="day-date">{{ day.date }}</div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+                <div class="calendar-body">
+                    {% for hour in range(24) %}
+                        <div class="calendar-row row">
+                            <div class="time-col col-2">{{ '%02d:00' % hour }}</div>
+                            {% for day in week_days_data %}
+                                <div class="day-col col" style="flex: 1;">
+                                    <div class="day-events-hour">
+                                        {% for event in day.events %}
+                                            {% if event.start_time.hour == hour %}
+                                                <a href="{{ url_for('ui.event_detail', event_id=event.id) }}" 
+                                                   class="event-block priority-{{ event.priority }}"
+                                                   title="{{ event.title }}"
+                                                   data-toggle="tooltip"
+                                                   data-placement="top">
+                                                    {{ event.title[:15] }}{% if event.title|length > 15 %}...{% endif %}
+                                                </a>
+                                            {% endif %}
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% elif view_type == 'day' %}
+            <div class="calendar-grid day-view">
+                <div class="calendar-header row">
+                    <div class="time-col col-2">时间</div>
+                    <div class="day-col col-10">
+                        <div class="day-header">
+                            <div class="day-name">{{ current_date_display }}</div>
+                        </div>
+                    </div>
+                </div>
+                <div class="calendar-body">
+                    {% for hour in range(24) %}
+                        <div class="calendar-row row">
+                            <div class="time-col col-2">{{ '%02d:00' % hour }}</div>
+                            <div class="day-col col-10">
+                                <div class="day-events-hour">
+                                    {% for event in day_events %}
+                                        {% if event.start_time.hour == hour %}
+                                            <a href="{{ url_for('ui.event_detail', event_id=event.id) }}" 
+                                               class="event-block priority-{{ event.priority }}"
+                                               title="{{ event.title }}"
+                                               data-toggle="tooltip"
+                                               data-placement="top">
+                                                <div class="event-title">{{ event.title }}</div>
+                                                {% if event.location %}
+                                                    <div class="event-location">
+                                                        <i class="fas fa-map-marker-alt mr-1"></i>{{ event.location }}</div>
+                                                {% endif %}
+                                            </a>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                            </div>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endif %}
+    </div>
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <a href="{{ url_for('ui.events_list') }}" class="btn btn-secondary">
+            <i class="fas fa-list mr-2"></i>查看事件列表
+        </a>
+        <a href="{{ url_for('ui.create_event') }}" class="btn btn-primary">
+            <i class="fas fa-plus mr-2"></i>创建新事件
+        </a>
+    </div>
+</div>
+
+<!-- 事件优先级图例 -->
+<div class="priority-legend mt-4 bg-light p-3 rounded">
+    <h6 class="text-muted mb-2">事件优先级图例：</h6>
+    <div class="d-flex gap-3">
+        <div class="d-flex align-items-center">
+            <div class="priority-badge priority-high mr-2"></div>
+            <span class="text-sm">高优先级</span>
+        </div>
+        <div class="d-flex align-items-center">
+            <div class="priority-badge priority-medium mr-2"></div>
+            <span class="text-sm">中优先级</span>
+        </div>
+        <div class="d-flex align-items-center">
+            <div class="priority-badge priority-low mr-2"></div>
+            <span class="text-sm">低优先级</span>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // 初始化工具提示
+        if (typeof $ !== 'undefined') {
+            $('[data-toggle="tooltip"]').tooltip();
+        }
+        
+        // 为日历单元格添加点击事件，快速创建事件
+        const calendarDays = document.querySelectorAll('.calendar-day');
+        calendarDays.forEach(day => {
+            if (!day.classList.contains('other-month')) {
+                day.addEventListener('dblclick', function() {
+                    const date = this.querySelector('.day-number').textContent;
+                    const year = {{ current_year }};
+                    const month = {{ current_month + 1 }};
+                    const formattedDate = `${year}-${String(month).padStart(2, '0')}-${String(date).padStart(2, '0')}`;
+                    
+                    window.location.href = `{{ url_for('ui.create_event') }}?date=${formattedDate}`;
+                });
+            }
+        });
+        
+        // 高亮显示当前时间
+        if ('{{ view_type }}' === 'day' || '{{ view_type }}' === 'week') {
+            const now = new Date();
+            const currentHour = now.getHours();
+            const currentMinute = now.getMinutes();
+            
+            // 找到当前小时的行
+            const currentHourRow = document.querySelector(`.calendar-row:nth-child(${currentHour + 1})`);
+            if (currentHourRow) {
+                // 创建当前时间线
+                const timeline = document.createElement('div');
+                timeline.className = 'current-time-indicator';
+                timeline.style.top = `${currentMinute * 60 + now.getSeconds()}px`;
+                
+                // 将时间线添加到每个日列
+                const dayCols = currentHourRow.querySelectorAll('.day-col');
+                dayCols.forEach(col => {
+                    const clone = timeline.cloneNode(true);
+                    col.appendChild(clone);
+                });
+            }
+        }
+    });
+</script>
+{% endblock %}

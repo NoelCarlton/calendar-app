@@ -1,0 +1,176 @@
+{% extends "layout.html" %}
+
+{% block title %}预览附件 - {{ attachment.filename }}{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-6">
+    <div class="flex justify-between items-center mb-6">
+        <h1 class="text-2xl font-bold text-gray-800">预览附件: {{ attachment.filename }}</h1>
+        <a href="{{ request.referrer or url_for('ui.event_detail', event_id=attachment.event_id) }}" 
+           class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors">
+            返回
+        </a>
+    </div>
+    
+    <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <!-- 附件信息卡片 -->
+        <div class="flex flex-col md:flex-row md:items-center mb-6 bg-gray-50 p-4 rounded-lg">
+            <div class="text-5xl text-blue-500 mr-4 mb-4 md:mb-0">
+                {% if attachment.content_type.startswith('image/') %}
+                    <i class="fas fa-file-image"></i>
+                {% elif attachment.content_type == 'application/pdf' %}
+                    <i class="fas fa-file-pdf"></i>
+                {% elif 'word' in attachment.content_type %}
+                    <i class="fas fa-file-word"></i>
+                {% elif 'excel' in attachment.content_type %}
+                    <i class="fas fa-file-excel"></i>
+                {% elif 'powerpoint' in attachment.content_type %}
+                    <i class="fas fa-file-powerpoint"></i>
+                {% elif 'zip' in attachment.content_type or 'rar' in attachment.content_type %}
+                    <i class="fas fa-file-archive"></i>
+                {% else %}
+                    <i class="fas fa-file"></i>
+                {% endif %}
+            </div>
+            <div class="flex-1">
+                <h2 class="text-xl font-semibold mb-2">{{ attachment.filename }}</h2>
+                <div class="grid grid-cols-2 gap-4 text-sm text-gray-600">
+                    <div>
+                        <span class="font-medium">文件大小:</span> {{ attachment.size|format_file_size }}
+                    </div>
+                    <div>
+                        <span class="font-medium">文件类型:</span> {{ attachment.content_type }}
+                    </div>
+                    <div>
+                        <span class="font-medium">上传时间:</span> {{ attachment.created_at|format_datetime }}
+                    </div>
+                    <div>
+                        <span class="font-medium">所属事件:</span> 
+                        <a href="{{ url_for('ui.event_detail', event_id=attachment.event_id) }}" class="text-blue-600 hover:underline">
+                            查看事件
+                        </a>
+                    </div>
+                </div>
+                {% if attachment.description %}
+                    <div class="mt-4 text-sm">
+                        <span class="font-medium block mb-1">描述:</span>
+                        <p class="text-gray-700">{{ attachment.description }}</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- 预览区域 -->
+        <div class="mb-6">
+            <h2 class="text-xl font-semibold mb-4">预览内容</h2>
+            <div class="border border-gray-200 rounded-lg overflow-hidden bg-white">
+                {% if attachment.content_type.startswith('image/') %}
+                    <div class="flex justify-center items-center p-4">
+                        <img src="{{ url_for('ui.view_attachment', attachment_id=attachment.id) }}" 
+                             alt="{{ attachment.filename }}" 
+                             class="max-w-full max-h-[600px] object-contain">
+                    </div>
+                {% elif attachment.content_type == 'application/pdf' %}
+                    <div class="flex flex-col items-center p-4">
+                        <iframe src="{{ url_for('ui.view_attachment', attachment_id=attachment.id) }}" 
+                                class="w-full h-[600px] border-none rounded">
+                            您的浏览器不支持嵌入PDF预览
+                        </iframe>
+                        <p class="text-sm text-gray-500 mt-2">
+                            如果预览有问题，请点击下载按钮
+                        </p>
+                    </div>
+                {% elif attachment.content_type == 'text/plain' %}
+                    <div class="p-4 overflow-auto max-h-[600px] bg-gray-50 font-mono text-sm">
+                        <pre id="textPreview">加载中...</pre>
+                    </div>
+                {% else %}
+                    <div class="flex flex-col items-center justify-center p-10 bg-gray-50">
+                        <i class="fas fa-info-circle text-5xl text-yellow-500 mb-4"></i>
+                        <h3 class="text-xl font-semibold mb-2">无法直接预览此文件类型>
+                        <p class="text-center text-gray-600 mb-4">
+                            此文件类型({{ attachment.content_type }})无法在浏览器中直接预览，请下载后查看
+                        </p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- 操作按钮 -->
+        <div class="flex justify-between items-center">
+            <div class="flex space-x-4">
+                <a href="{{ url_for('ui.download_attachment', attachment_id=attachment.id) }}" 
+                   class="px-6 py-3 bg-green-600 text-white rounded hover:bg-green-700 transition-colors flex items-center">
+                    <i class="fas fa-download mr-2"></i>
+                    下载附件
+                </a>
+                
+                {% if attachment.content_type == 'application/pdf' or attachment.content_type.startswith('image/') %}
+                    <a href="{{ url_for('ui.view_attachment', attachment_id=attachment.id) }}" 
+                       class="px-6 py-3 bg-blue-600 text-white rounded hover:bg-blue-700 transition-colors flex items-center" 
+                       target="_blank" 
+                       rel="noopener noreferrer">
+                        <i class="fas fa-external-link-alt mr-2"></i>
+                        在新窗口打开
+                    </a>
+                {% endif %}
+            </div>
+            
+            <form method="POST" 
+                  action="{{ url_for('ui.delete_attachment', attachment_id=attachment.id) }}">
+                {{ form.csrf_token }}
+                <button type="submit" 
+                        class="px-6 py-3 bg-red-600 text-white rounded hover:bg-red-700 transition-colors flex items-center" 
+                        onclick="return confirm('确定要删除这个附件吗？此操作不可恢复。');">
+                    <i class="fas fa-trash-alt mr-2"></i>
+                    删除附件
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    // 对于文本文件，加载内容进行预览
+    document.addEventListener('DOMContentLoaded', function() {
+        const textPreview = document.getElementById('textPreview');
+        if (textPreview) {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', '{{ url_for('ui.view_attachment', attachment_id=attachment.id) }}', true);
+            xhr.responseType = 'text';
+            xhr.onload = function() {
+                if (xhr.status === 200) {
+                    textPreview.textContent = xhr.responseText;
+                } else {
+                    textPreview.textContent = '无法加载文件内容。错误码: ' + xhr.status;
+                }
+            };
+            xhr.onerror = function() {
+                textPreview.textContent = '加载文件时发生错误。';
+            };
+            xhr.send();
+        }
+    });
+    
+    // 为PDF预览添加错误处理
+    document.querySelector('iframe')?.addEventListener('load', function() {
+        try {
+            // 尝试访问iframe内容，检查是否加载成功
+            const content = this.contentDocument || this.contentWindow.document;
+            if (content && content.body && content.body.textContent && content.body.textContent.includes('Failed to load PDF document.')) {
+                this.style.display = 'none';
+                const errorMessage = document.createElement('div');
+                errorMessage.className = 'text-center p-6 text-red-600';
+                errorMessage.innerHTML = `
+                    <i class="fas fa-exclamation-triangle text-4xl mb-3"></i>
+                    <p>PDF预览加载失败</p>
+                    <p class="text-sm mt-2">请点击上方下载按钮查看文件</p>
+                `;
+                this.parentNode.appendChild(errorMessage);
+            }
+        } catch (e) {
+            // 跨域问题可能会导致错误，忽略
+        }
+    });
+</script>
+{% endblock %}

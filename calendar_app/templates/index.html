@@ -1,0 +1,118 @@
+{% extends "layout.html" %}
+
+{% block title %}首页{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="text-center">
+        <h1 class="mt-5 mb-3">欢迎使用日历应用</h1>
+        <p class="lead mb-5">高效管理您的日程安排</p>
+        
+        <div class="row justify-content-center mb-5">
+            <div class="col-md-8">
+                <div class="card-grid">
+                    <!-- 功能卡片 -->
+                    <div class="card text-center p-4">
+                        <div class="text-primary mb-3">
+                            <i class="fas fa-calendar-alt fa-3x"></i>
+                        </div>
+                        <h3 class="h5 mb-2">事件管理</h3>
+                        <p class="text-secondary mb-3">创建、编辑和管理您的日程安排</p>
+                        {% if 'access_token' in session %}
+                            <a href="{{ url_for('ui.events_list') }}" class="btn btn-primary">查看事件</a>
+                        {% else %}
+                            <a href="{{ url_for('ui.login') }}" class="btn btn-primary">开始使用</a>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="card text-center p-4">
+                        <div class="text-success mb-3">
+                            <i class="fas fa-calendar-week fa-3x"></i>
+                        </div>
+                        <h3 class="h5 mb-2">日历视图</h3>
+                        <p class="text-secondary mb-3">以日历形式直观查看您的所有事件</p>
+                        {% if 'access_token' in session %}
+                            <a href="{{ url_for('ui.calendar_view') }}" class="btn btn-primary">查看日历</a>
+                        {% else %}
+                            <a href="{{ url_for('ui.login') }}" class="btn btn-primary">开始使用</a>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="card text-center p-4">
+                        <div class="text-info mb-3">
+                            <i class="fas fa-paperclip fa-3x"></i>
+                        </div>
+                        <h3 class="h5 mb-2">附件管理</h3>
+                        <p class="text-secondary mb-3">为事件添加和管理相关文件</p>
+                        {% if 'access_token' in session %}
+                            <a href="{{ url_for('ui.events_list') }}" class="btn btn-primary">管理附件</a>
+                        {% else %}
+                            <a href="{{ url_for('ui.login') }}" class="btn btn-primary">开始使用</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        {% if 'access_token' not in session %}
+        <div class="row justify-content-center">
+            <div class="col-md-6">
+                <div class="card p-4">
+                    <h3 class="h5 mb-3 text-center">立即开始</h3>
+                    <div class="d-grid gap-2">
+                        <a href="{{ url_for('ui.login') }}" class="btn btn-primary btn-block">
+                            <i class="fas fa-sign-in-alt mr-2"></i>登录
+                        </a>
+                        <a href="{{ url_for('ui.register') }}" class="btn btn-secondary btn-block">
+                            <i class="fas fa-user-plus mr-2"></i>免费注册
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="row justify-content-center">
+            <div class="col-md-8">
+                <div class="card p-5">
+                    <h3 class="h5 mb-4 text-center">快速创建事件</h3>
+                    <form action="{{ url_for('ui.create_event') }}" method="get">
+                        <div class="form-group">
+                            <input type="text" name="quick_title" class="form-control" placeholder="输入事件标题" 
+                                   required onkeypress="if(event.key === 'Enter') { this.form.dispatchEvent(new Event('submit')); }">
+                        </div>
+                        <div class="d-grid">
+                            <button type="submit" class="btn btn-primary btn-block">
+                                <i class="fas fa-plus mr-2"></i>创建新事件
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    // 页面特定脚本
+    document.addEventListener('DOMContentLoaded', function() {
+        // 添加一些动画效果
+        const cards = document.querySelectorAll('.card');
+        cards.forEach((card, index) => {
+            setTimeout(() => {
+                card.style.opacity = '1';
+                card.style.transform = 'translateY(0)';
+            }, 100 * index);
+        });
+    });
+</script>
+<style>
+    .card {
+        opacity: 0;
+        transform: translateY(20px);
+        transition: opacity 0.5s ease, transform 0.5s ease;
+    }
+</style>
+{% endblock %}

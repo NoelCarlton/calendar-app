@@ -1,0 +1,214 @@
+{% extends "layout.html" %}
+
+{% block title %}注册{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header text-center">
+                <h2 class="mb-0"><i class="fas fa-user-plus mr-2"></i>用户注册</h2>
+            </div>
+            <div class="card-body">
+                <form id="register-form" method="post" action="{{ url_for('ui.register') }}">
+                    {{ csrf_token() }}
+                    <div class="form-group mb-4">
+                        <label for="username">用户名</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-user"></i></span>
+                            </div>
+                            <input type="text" id="username" name="username" class="form-control" 
+                                   placeholder="请输入用户名" required autofocus>
+                        </div>
+                        <small class="form-text text-muted">用户名长度为3-20个字符，只能包含字母、数字和下划线</small>
+                    </div>
+                    
+                    <div class="form-group mb-4">
+                        <label for="email">邮箱地址</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-envelope"></i></span>
+                            </div>
+                            <input type="email" id="email" name="email" class="form-control" 
+                                   placeholder="请输入邮箱地址" required>
+                        </div>
+                    </div>
+                    <div class="form-group mb-4">
+                        <label for="password">密码</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-lock"></i></span>
+                            </div>
+                            <input type="password" id="password" name="password" class="form-control" 
+                                   placeholder="请设置密码" required>
+                            <div class="input-group-append">
+                                <button type="button" class="input-group-text" id="toggle-password">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <small class="form-text text-muted">密码至少包含8个字符，必须包含字母和数字</small>
+                    </div>
+                    
+                    <div class="form-group mb-4">
+                        <label for="confirm_password">确认密码</label>
+                        <div class="input-group">
+                            <div class="input-group-prepend">
+                                <span class="input-group-text"><i class="fas fa-lock-check"></i></span>
+                            </div>
+                            <input type="password" id="confirm_password" name="confirm_password" class="form-control" 
+                                   placeholder="请再次输入密码" required>
+                            <div class="input-group-append">
+                                <button type="button" class="input-group-text" id="toggle-confirm-password">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="form-check mb-4">
+                        <input type="checkbox" class="form-check-input" id="agree-terms" 
+                               name="agree_terms" value="true" required>
+                        <label class="form-check-label" for="agree-terms">
+                            我已阅读并同意<a href="#" target="_blank">服务条款</a>和<a href="#" target="_blank">隐私政策</a>
+                        </label>
+                    </div>
+                    <div class="d-grid gap-2 mb-4">
+                        <button type="submit" class="btn btn-primary btn-block">
+                            <i class="fas fa-user-plus mr-2"></i>注册账号
+                        </button>
+                    </div>
+                    <div class="text-center">
+                        <a href="{{ url_for('ui.login') }}" class="text-primary">已有账号？立即登录</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const registerForm = document.getElementById('register-form');
+        const passwordInput = document.getElementById('password');
+        const confirmPasswordInput = document.getElementById('confirm_password');
+        const togglePassword = document.getElementById('toggle-password');
+        const toggleConfirmPassword = document.getElementById('toggle-confirm-password');
+        
+        // 密码显示/隐藏切换
+        if (togglePassword && passwordInput) {
+            togglePassword.addEventListener('click', function() {
+                togglePasswordVisibility(passwordInput, this.querySelector('i'));
+            });
+        }
+        
+        if (toggleConfirmPassword && confirmPasswordInput) {
+            toggleConfirmPassword.addEventListener('click', function() {
+                togglePasswordVisibility(confirmPasswordInput, this.querySelector('i'));
+            });
+        }
+        
+        // 表单提交前验证
+        if (registerForm) {
+            registerForm.addEventListener('submit', function(e) {
+                // 验证密码一致性
+                if (passwordInput.value !== confirmPasswordInput.value) {
+                    showNotification('两次输入的密码不一致', 'error');
+                    e.preventDefault();
+                    return false;
+                }
+                
+                // 验证密码强度
+                if (!validatePassword(passwordInput.value)) {
+                    showNotification('密码必须至少包含8个字符，且包含字母和数字', 'error');
+                    e.preventDefault();
+                    return false;
+                }
+                
+                // 显示加载状态
+                const submitButton = this.querySelector('button[type="submit"]');
+                const originalText = submitButton.innerHTML;
+                submitButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i> 注册中...';
+                submitButton.disabled = true;
+                
+                // 设置超时处理
+                setTimeout(() => {
+                    submitButton.innerHTML = originalText;
+                    submitButton.disabled = false;
+                }, 15000); // 15秒后恢复
+            });
+        }
+        
+        // 密码强度实时检查
+        if (passwordInput) {
+            passwordInput.addEventListener('input', function() {
+                const password = this.value;
+                const strengthIndicator = document.createElement('div');
+                strengthIndicator.className = 'password-strength mt-2';
+                
+                // 检查现有指示器
+                const existingIndicator = this.parentNode.parentNode.querySelector('.password-strength');
+                if (existingIndicator) {
+                    existingIndicator.remove();
+                }
+                
+                if (password.length > 0) {
+                    let strength = 0;
+                    let message = '';
+                    let color = '';
+                    
+                    // 检查密码强度
+                    if (password.length >= 8) strength++;
+                    if (/[a-zA-Z]/.test(password)) strength++;
+                    if (/[0-9]/.test(password)) strength++;
+                    if (/[^a-zA-Z0-9]/.test(password)) strength++;
+                    
+                    // 设置强度信息
+                    switch(strength) {
+                        case 0:
+                        case 1:
+                            message = '密码强度：弱';
+                            color = 'text-danger';
+                            break;
+                        case 2:
+                            message = '密码强度：中';
+                            color = 'text-warning';
+                            break;
+                        case 3:
+                        case 4:
+                            message = '密码强度：强';
+                            color = 'text-success';
+                            break;
+                    }
+                    
+                    strengthIndicator.className += ' ' + color;
+                    strengthIndicator.textContent = message;
+                    this.parentNode.parentNode.appendChild(strengthIndicator);
+                }
+            });
+        }
+        
+        // 辅助函数
+        function togglePasswordVisibility(input, icon) {
+            const type = input.getAttribute('type') === 'password' ? 'text' : 'password';
+            input.setAttribute('type', type);
+            
+            if (type === 'password') {
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            } else {
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            }
+        }
+        
+        function validatePassword(password) {
+            // 至少8个字符，包含字母和数字
+            return password.length >= 8 && /[a-zA-Z]/.test(password) && /[0-9]/.test(password);
+        }
+    });
+</script>
+{% endblock %}
