@@ -257,13 +257,33 @@ calendar/
 │   │   ├── auth.py            # 认证相关API
 │   │   ├── events.py          # 事件相关API
 │   │   └── attachments.py     # 附件相关API
+│   ├── ui/                    # UI视图层
+│   │   ├── __init__.py
+│   │   ├── auth_views.py      # 认证相关视图
+│   │   ├── event_views.py     # 事件相关视图
+│   │   ├── attachment_views.py # 附件相关视图
+│   │   ├── forms.py           # 表单定义
+│   │   └── utils.py           # UI工具函数
+│   ├── static/                # 静态资源文件
+│   │   ├── css/               # 样式文件
+│   │   │   └── main.css       # 主样式表
+│   │   ├── js/                # JavaScript文件
+│   │   │   └── main.js        # 主JavaScript文件
+│   │   └── images/            # 图片资源
+│   ├── templates/             # HTML模板文件
+│   │   ├── layout.html        # 基础布局模板
+│   │   ├── index.html         # 首页模板
+│   │   ├── auth/              # 认证相关模板
+│   │   ├── events/            # 事件相关模板
+│   │   └── attachments/       # 附件相关模板
 │   └── utils/                 # 工具函数
 │       ├── __init__.py
 │       └── error_handlers.py  # 错误处理器
 ├── tests/                     # 测试文件
 │   ├── __init__.py
 │   ├── test_auth.py           # 认证测试
-│   └── test_events.py         # 事件测试
+│   ├── test_events.py         # 事件测试
+│   └── test_ui.py             # UI测试
 ├── init_db/                   # 数据库初始化
 │   └── init.sql               # SQL初始化脚本
 ├── uploads/                   # 文件上传目录
@@ -288,12 +308,74 @@ pytest
 pytest --cov=calendar_app
 ```
 
+## 前端开发指南
+
+### 前端技术栈
+- **HTML5**: 页面结构
+- **CSS3**: 样式设计
+- **JavaScript (ES6+)**: 交互逻辑
+- **Flask Jinja2**: 模板渲染
+
+### 前端文件结构
+
+#### 静态资源 (static/)
+- **CSS (static/css/main.css)**: 包含全局样式、组件样式和响应式设计
+- **JavaScript (static/js/main.js)**: 包含表单验证、日期时间处理、通知系统等通用功能
+- **图片资源 (static/images/)**: 存放应用图标和其他图片资源
+
+#### 模板文件 (templates/)
+- **layout.html**: 基础布局模板，定义了页面通用结构和导航栏
+- **auth/**: 认证相关页面（登录、注册、个人资料）
+- **events/**: 事件相关页面（列表、创建、编辑、详情、日历视图）
+- **attachments/**: 附件管理相关页面（列表、预览）
+
+#### UI视图层 (ui/)
+- **auth_views.py**: 认证相关的路由和视图函数
+- **event_views.py**: 事件相关的路由和视图函数
+- **attachment_views.py**: 附件相关的路由和视图函数
+- **forms.py**: 表单定义，用于数据验证
+- **utils.py**: UI层的工具函数
+
+### 前端功能特性
+
+#### 通用功能
+- **表单验证**: 客户端表单验证，包括必填字段检查、格式验证等
+- **日期时间选择**: 增强的日期时间选择体验
+- **通知系统**: 操作反馈和错误提示
+- **响应式设计**: 适配不同屏幕尺寸
+- **CSRF保护**: 内置的跨站请求伪造防护机制
+
+#### 交互组件
+- **日历视图**: 月视图、周视图和日视图的切换和导航
+- **时间线**: 可视化时间线组件，支持事件拖拽和调整
+- **附件预览**: 支持多种文件类型的在线预览
+- **平滑滚动**: 页面内导航的平滑滚动效果
+- **加载状态**: 提供操作过程中的加载指示
+
+### 开发指南
+
+#### 修改样式
+1. 所有全局样式修改应在 `static/css/main.css` 中进行
+2. 组件特定样式应添加在相应的组件样式块中
+3. 使用一致的命名约定（BEM风格）
+
+#### 添加新页面
+1. 在 `templates/` 下创建新的HTML文件或在相应子目录下添加
+2. 在 `ui/` 目录下的相应视图文件中添加路由和视图函数
+3. 如需表单，在 `ui/forms.py` 中定义表单类
+
+#### JavaScript开发
+1. 所有通用功能应添加到 `static/js/main.js`
+2. 新功能应遵循现有的模块化结构
+3. 确保在 `DOMContentLoaded` 事件中初始化所有功能
+
 ## 安全注意事项
 
 1. 请确保在生产环境中修改默认的密钥和密码
 2. 定期更新依赖包以修复安全漏洞
 3. 配置适当的CORS策略
 4. 考虑使用HTTPS
+5. 前端验证仅作为辅助，始终在后端进行完整的安全验证
 
 ## 许可证
 
